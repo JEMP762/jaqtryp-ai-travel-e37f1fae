@@ -3,6 +3,7 @@ import { createHash } from "crypto";
 import { z } from "zod";
 import { chargeFeature, checkBalance } from "@/lib/credit-charge.server";
 import { ITINERARY_INTEREST_IDS, itineraryInterestPrompt } from "@/lib/itinerary-interests";
+import { isMonetized, widgetSalesUnavailable } from "@/lib/widget-sales";
 
 const BRAND_BUCKET = "brand-logos";
 const FEATURE_KEY = "trip_create_branded";
@@ -76,14 +77,6 @@ const payloadSchema = z.union([generateSchema, translateSchema, startPixSchema, 
 
 function resultHash(widgetId: string, text: string) {
   return createHash("sha256").update(`${widgetId}:${text}`).digest("hex");
-}
-
-function isMonetized(widget: {
-  monetization_enabled: boolean;
-  itinerary_price: number | null;
-  mercadopago_connected: boolean;
-}) {
-  return widget.monetization_enabled && widget.mercadopago_connected && Boolean(widget.itinerary_price);
 }
 
 function firstDayPreview(markdown: string) {
@@ -212,6 +205,7 @@ export const Route = createFileRoute("/api/public/widget-itinerary")({
         }
 
         if (input.action === "start_pix") {
+          if (widgetSalesUnavailable(widget)) return json({ error: "O recebimento deste link está temporariamente indisponível. Entre em contato com o responsável." }, 503);
           const { data: generation } = await sb
             .from("trip_widget_generations")
             .select("id, visitor_hash, protected_text")
@@ -257,7 +251,7 @@ export const Route = createFileRoute("/api/public/widget-itinerary")({
         if (input.action === "translate") {
           const { data: generation } = await sb
             .from("trip_widget_generations")
-            .select("id, widget_id, owner_id, result_hash, credits_spent, translation_credits, translated_languages, payment_unlocked_at")
+            .select("id, widget_id, owner_id, result_hash, credits_spent, translation_credits, translated_languages, payment_unlocked_at, protected_text")
             .eq("id", input.generationId)
             .eq("widget_id", widget.id)
             .eq("owner_id", widget.owner_id)
@@ -266,7 +260,7 @@ export const Route = createFileRoute("/api/public/widget-itinerary")({
           if (!generation || generation.result_hash !== resultHash(widget.id, input.originalText)) {
             return json({ error: "Roteiro inválido para tradução." }, 403);
           }
-          if (isMonetized(widget) && !generation.payment_unlocked_at) {
+          if (generation.protected_text && !generation.payment_unlocked_at) {
             return json({ error: "Desbloqueie o roteiro antes de traduzir." }, 403);
           }
           const preTranslation = await checkBalance(widget.owner_id, TRANSLATION_FEATURE_KEY);
@@ -295,6 +289,9 @@ export const Route = createFileRoute("/api/public/widget-itinerary")({
             return json({ error: "Não foi possível traduzir agora. Tente novamente." }, 502);
           }
         }
+
+        // Never silently turn an enabled sale into a free generation or charge its owner.
+        if (widgetSalesUnavailable(widget)) return json({ error: "A venda deste roteiro está temporariamente indisponível. Entre em contato com o responsável pelo link." }, 503);
 
         // Rate limits
         const now = Date.now();

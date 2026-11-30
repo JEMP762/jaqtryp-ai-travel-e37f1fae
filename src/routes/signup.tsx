@@ -70,7 +70,7 @@ function SignupPage() {
 
   React.useEffect(() => {
     if (user) {
-      consumeRefAndApply().finally(() => nav({ to: onboardingDestination() }));
+      consumeRefAndApply().finally(() => nav({ to: onboardingDestination(user) }));
     }
   }, [user, nav, consumeRefAndApply]);
 
@@ -96,7 +96,7 @@ function SignupPage() {
       return;
     }
     setLoading(true);
-    const { error } = await supabase.auth.signUp({
+    const { data, error } = await supabase.auth.signUp({
       email,
       password,
       options: {
@@ -113,7 +113,7 @@ function SignupPage() {
       toast.success("Conta criada com sucesso!");
       await consumeRefAndApply();
       await trackActivation({ data: { event: "signup_completed", feature: search.intent, properties: {} } }).catch(() => {});
-      nav({ to: onboardingDestination() });
+      nav({ to: onboardingDestination(data.user) });
     }
   };
 
@@ -129,7 +129,8 @@ function SignupPage() {
         toast.error("Não foi possível entrar com o Google. Tente novamente.");
         return;
       }
-      nav({ to: onboardingDestination() });
+      const { data } = await supabase.auth.getUser();
+      nav({ to: onboardingDestination(data.user) });
     } catch {
       toast.error("Não foi possível entrar com o Google. Tente novamente.");
     } finally {

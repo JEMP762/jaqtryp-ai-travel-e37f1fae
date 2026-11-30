@@ -1,5 +1,7 @@
 import * as React from "react";
 import { authedJsonHeaders } from "@/lib/authed-fetch";
+import { toast } from "sonner";
+import { transcribeVoice } from "@/lib/voice-transcription";
 
 /** Split text into <=170 char chunks at sentence/word boundaries for /api/tts. */
 function chunkText(text: string, max = 170): string[] {
@@ -64,7 +66,7 @@ export function useVoiceRecorder(lang: string, onText: (text: string) => void) {
   onTextRef.current = onText;
 
   const start = async (): Promise<string | null> => {
-    if (recording) return null;
+    if (recording || transcribing) return null;
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       const mime = ["audio/webm", "audio/mp4", "audio/ogg"].find((m) =>
@@ -77,19 +79,13 @@ export function useVoiceRecorder(lang: string, onText: (text: string) => void) {
         stream.getTracks().forEach((t) => t.stop());
         const type = rec.mimeType || mime || "audio/webm";
         const blob = new Blob(chunksRef.current, { type });
-        if (blob.size < 1200) return;
         setTranscribing(true);
         try {
-          const fd = new FormData();
-          const ext = type.includes("mp4") ? "m4a" : type.includes("ogg") ? "ogg" : "webm";
-          fd.append("audio", blob, `audio.${ext}`);
-          fd.append("lang", lang);
           const headers = await authedJsonHeaders();
           delete headers["Content-Type"];
-          const resp = await fetch("/api/public/stt", { method: "POST", body: fd, headers });
-          const data = (await resp.json().catch(() => ({}))) as { text?: string; error?: string };
-          if (resp.ok && data.text) onTextRef.current(data.text);
-          else if (!resp.ok) throw new Error(data.error || "Não foi possível transcrever o áudio.");
+          onTextRef.current(await transcribeVoice(blob, lang, headers));
+        } catch (error) {
+          toast.error(error instanceof Error ? error.message : "Não foi possível transcrever o áudio. Tente novamente ou digite sua resposta.");
         } finally {
           setTranscribing(false);
         }

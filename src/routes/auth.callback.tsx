@@ -28,13 +28,13 @@ function AuthCallback() {
   React.useEffect(() => {
     let done = false;
 
-    const go = () => {
+    const go = (user: { created_at: string }) => {
       if (done) return;
       done = true;
-      let dest = onboardingDestination();
+      let dest = onboardingDestination(user);
       try {
         const saved = window.sessionStorage.getItem(DEST_KEY);
-        if (saved && saved.startsWith("/") && !saved.startsWith("//")) dest = saved;
+        if (saved && saved.startsWith("/") && !saved.startsWith("//") && (saved !== "/onboarding" || dest === "/onboarding")) dest = saved;
         window.sessionStorage.removeItem(DEST_KEY);
       } catch {
         /* ignore */
@@ -43,17 +43,17 @@ function AuthCallback() {
     };
 
     const { data: sub } = supabase.auth.onAuthStateChange((_e, session) => {
-      if (session) go();
+      if (session) go(session.user);
     });
 
     supabase.auth.getSession().then(({ data }) => {
-      if (data.session) go();
+      if (data.session) go(data.session.user);
     });
 
     const timeout = window.setTimeout(async () => {
       if (done) return;
       const { data } = await supabase.auth.getSession();
-      if (data.session) go();
+      if (data.session) go(data.session.user);
       else setFailed(true);
     }, 6000);
 

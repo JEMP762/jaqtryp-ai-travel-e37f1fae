@@ -772,7 +772,7 @@ function ScannerFab({ onClick }: { onClick: () => void }) {
   return (
     <button
       onClick={onClick}
-      className="fixed bottom-24 right-4 z-30 flex items-center gap-2 rounded-full bg-gradient-primary px-5 py-3 text-sm font-semibold text-primary-foreground shadow-glow transition-transform hover:scale-105 md:bottom-8 md:right-8"
+      className="fixed bottom-24 right-4 z-30 flex items-center gap-2 rounded-full bg-gradient-primary px-5 py-3 text-sm font-semibold text-primary-foreground shadow-glow transition-transform hover:scale-105 md:bottom-28 md:right-8"
     >
       <ScanLine className="h-4 w-4" />
       Escanear local

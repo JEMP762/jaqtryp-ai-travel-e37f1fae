@@ -39,16 +39,16 @@ function LoginPage() {
 
   React.useEffect(() => {
     if (search.ref || search.intent) saveEntryContext({ ref: search.ref, intent: search.intent as any });
-    if (user) nav({ to: onboardingDestination() });
+    if (user) nav({ to: onboardingDestination(user) });
   }, [user, nav, search.intent, search.ref]);
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
     setLoading(false);
     if (error) toast.error(error.message);
-    else nav({ to: onboardingDestination() });
+    else nav({ to: onboardingDestination(data.user) });
   };
 
   const [googleLoading, setGoogleLoading] = React.useState(false);
@@ -64,7 +64,8 @@ function LoginPage() {
         toast.error("Não foi possível entrar com o Google. Tente novamente.");
         return;
       }
-      nav({ to: onboardingDestination() });
+      const { data } = await supabase.auth.getUser();
+      nav({ to: onboardingDestination(data.user) });
     } catch {
       toast.error("Não foi possível entrar com o Google. Tente novamente.");
     } finally {

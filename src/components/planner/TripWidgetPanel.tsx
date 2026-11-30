@@ -315,6 +315,7 @@ export function TripWidgetPanel({ companyName }: { companyName: string }) {
               </div>
               {salesEnabled && (
                 <div className="space-y-4">
+                  {!mercadoPagoConnected && <p role="alert" className="text-sm text-destructive">Venda pausada: conecte o Mercado Pago para voltar a gerar roteiros pagos. Seu link não entregará novos roteiros gratuitamente. Para oferecer roteiros gratuitos, desative a venda e salve.</p>}
                   <div className="flex items-center justify-between gap-3 rounded-md border border-border p-3">
                     <div className="flex items-center gap-2 text-xs">
                       {mercadoPagoConnected ? <BadgeCheck className="h-4 w-4 text-primary" /> : <LockKeyhole className="h-4 w-4 text-muted-foreground" />}

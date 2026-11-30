@@ -371,6 +371,13 @@ function LiveRoomPage() {
   const incomingRowRef = React.useRef(handleIncomingRow);
   incomingRowRef.current = handleIncomingRow;
 
+  // Seen messages belong to the room/participant, not to a presence subscription.
+  React.useEffect(() => {
+    seenIdsRef.current.clear();
+    joinedAtRef.current = new Date().toISOString();
+    setMessages([]);
+  }, [code, myId]);
+
   // Reconcile persisted messages too: a missed broadcast must not lose a paid translation.
   React.useEffect(() => {
     if (!joined) return;
@@ -477,7 +484,6 @@ function LiveRoomPage() {
       channel.unsubscribe();
       supabase.removeChannel(channel);
       channelRef.current = null;
-      seenIdsRef.current.clear();
     };
   }, [joined, code, myId, myLang, myName, applyRoomState]);
 

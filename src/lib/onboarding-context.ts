@@ -20,6 +20,7 @@ export type EntryContext = {
   origin?: string;
   startDate?: string;
   endDate?: string;
+  enteredAt?: string;
   variant: string;
 };
 
@@ -50,6 +51,7 @@ export function normalizeEntryContext(value: Partial<EntryContext>): EntryContex
     origin: clean(value.origin, 120),
     startDate: clean(value.startDate, 20),
     endDate: clean(value.endDate, 20),
+    enteredAt: clean(value.enteredAt, 40),
     variant: clean(value.variant, 40) ?? "default",
   };
 }
@@ -74,16 +76,21 @@ export function saveEntryContext(value: Partial<EntryContext>) {
     ref: current?.ref ?? value.ref,
     contentSlug: current?.ref ? current.contentSlug : value.contentSlug,
     visitorId: current?.visitorId ?? value.visitorId,
+    enteredAt: current?.enteredAt ?? new Date().toISOString(),
   });
   window.localStorage.setItem(ENTRY_CONTEXT_KEY, JSON.stringify(next));
   if (next.ref) window.sessionStorage.setItem("jq_pending_ref", next.ref);
-  window.sessionStorage.setItem("jq_post_login_dest", "/onboarding");
 }
 
 export function clearEntryContext() {
   if (typeof window !== "undefined") window.localStorage.removeItem(ENTRY_CONTEXT_KEY);
 }
 
-export function onboardingDestination() {
-  return readEntryContext() ? "/onboarding" : "/dashboard";
+export function onboardingDestination(user?: { created_at: string } | null) {
+  const entry = readEntryContext();
+  // Shared-link attribution alone must never force an existing account into setup.
+  const createdAt = Date.parse(user?.created_at ?? "");
+  const enteredAt = Date.parse(entry?.enteredAt ?? "");
+  return entry && Number.isFinite(createdAt) && Number.isFinite(enteredAt) && createdAt >= enteredAt
+    ? "/onboarding" : "/dashboard";
 }

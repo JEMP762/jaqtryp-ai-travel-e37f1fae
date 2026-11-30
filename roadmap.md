@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Corrigir cinco achados QA: venda antiga protegida sem cobrança quando desconectada; sala sem repetição após idioma; erros de áudio visíveis; conta existente volta ao dashboard; Shield acessível desktop/mobile. Testes e navegador autenticado aprovados; áudio/linhas persistidas simulados, sem pagamento real.
+
 - [x] Corrigir captura automática e entrega de tradução/áudio ao anfitrião; fala do convidado validada com tradução real e reprodução completa em computador/celular simulado, sem alterar preços.
 
 - [x] Analisar integração isolada do SMART ROUTE e definir navegação por atrações e busca livre

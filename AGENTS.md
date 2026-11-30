@@ -3,6 +3,10 @@
 - Referral reward settings expose only the two user-facing reward types and their display columns to identified non-guest users; audit fields and management stay server-only to preserve referrals without exposing internal configuration.
 
 - Live-room recording snapshots VAD evidence before microphone cleanup and reconciles persisted messages without re-running translation, so automatic speech and missed broadcasts do not lose results.
+- Live-room message deduplication resets only for a different room or participant, never for language/name subscription changes, to prevent replay during reconciliation.
+- Enabled widget sales fail closed before AI generation or credit charging when payment setup is unavailable; persisted protected results require confirmed payment independently of current sale settings, to prevent accidental free delivery.
+- Entry context records its first capture time and login compares it to account creation time; only accounts created after that entry receive contextual onboarding, so referral attribution cannot redirect returning accounts into setup.
+- Microphone transcription uses a shared validated helper and reports asynchronous failures through the recorder's UI error handler, so both training and chat avoid silent failures.
 
 - SMART ROUTE lives in its own components and library directory under the existing `/_app` shell; only an additive menu entry touches the shell, to preserve existing flows.
 - SMART ROUTE geographic queries use authenticated server functions with the Google Maps connector and no AI or credit/payment mutations, to keep provider data and existing billing isolated.
