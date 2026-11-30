@@ -143,7 +143,7 @@ async function translateText(
   const resp = await fetch("/api/ai", {
     method: "POST",
     headers: await authedJsonHeaders(),
-    body: JSON.stringify({ system, prompt: text, featureKey: "translate_voice" }),
+    body: JSON.stringify({ system, prompt: text, featureKey: "translate_text" }),
   });
   const data = await resp.json();
   if (resp.status === 402) throw new Error(data.error || "Créditos insuficientes.");

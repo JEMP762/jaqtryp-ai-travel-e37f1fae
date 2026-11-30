@@ -20,3 +20,17 @@ describe("live room microphone capture", () => {
     assert.equal(acceptsRecording({ automatic: false, elapsedMs: 2000, bytes: 6000, speechMs: 0, peak: 0 }), true);
   });
 });
+import { isLikelyNoiseTranscript } from "./live-room-recording";
+
+describe("live room transcript filter", () => {
+  it("keeps short guest answers in any language", () => {
+    for (const word of ["Hola", "Yes", "Sí", "Hi", "Bien", "Oui", "Ja", "Sim", "Não", "OK", "Vale."]) {
+      assert.equal(isLikelyNoiseTranscript(word), false, word);
+    }
+  });
+  it("drops empty or filler-only transcripts", () => {
+    for (const noise of ["", "  ", "...", "hmm", "Uh, um."]) {
+      assert.equal(isLikelyNoiseTranscript(noise), true, noise);
+    }
+  });
+});

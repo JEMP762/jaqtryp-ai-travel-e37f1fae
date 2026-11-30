@@ -6,6 +6,7 @@
 - Live-room message deduplication resets only for a different room or participant, never for language/name subscription changes, to prevent replay during reconciliation.
 - Enabled widget sales fail closed before AI generation or credit charging when payment setup is unavailable; persisted protected results require confirmed payment independently of current sale settings, to prevent accidental free delivery.
 - Entry context records its first capture time and login compares it to account creation time; only accounts created after that entry receive contextual onboarding, so referral attribution cannot redirect returning accounts into setup.
+- Live-room transcripts are discarded only when empty or filler-only, and mic instructions follow the participant's chosen language with tap-to-talk as default, so guests' short answers and first taps reach translation.
 - Microphone transcription uses a shared validated helper and reports asynchronous failures through the recorder's UI error handler, so both training and chat avoid silent failures.
 
 - SMART ROUTE lives in its own components and library directory under the existing `/_app` shell; only an additive menu entry touches the shell, to preserve existing flows.

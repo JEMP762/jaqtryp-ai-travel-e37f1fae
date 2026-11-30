@@ -15,7 +15,8 @@ import {
 import { cn } from "@/lib/utils";
 import { CallPanel, CallModeSelector, type CallMode } from "@/components/live-room/CallPanel";
 import { authedJsonHeaders } from "@/lib/authed-fetch";
-import { acceptsRecording } from "@/lib/live-room-recording";
+import { acceptsRecording, isLikelyNoiseTranscript } from "@/lib/live-room-recording";
+import { liveRoomMicText } from "@/lib/live-room-i18n";
 
 export const Route = createFileRoute("/live-room/$code")({
   head: () => ({ meta: [
@@ -96,15 +97,6 @@ function saveUserId(id: string) {
   sessionStorage.setItem("jaq-live-room-uid", id);
 }
 
-function isLikelyNoiseTranscript(text: string) {
-  const clean = text.trim();
-  if (clean.length < 3) return true;
-  const words = clean.split(/\s+/).filter(Boolean);
-  if (words.length === 1 && clean.length < 5) return true;
-  if (/^(ok|okay|hum|hmm|uh|um|ah|hã|é|oi|olá|sim|não)[.!?]*$/i.test(clean)) return true;
-  return false;
-}
-
 function getOrCreateName() {
   if (typeof window === "undefined") return "Convidado";
   const k = "jaq-live-room-name";
@@ -120,6 +112,9 @@ function LiveRoomPage() {
   const [myId, setMyId] = React.useState(getOrCreateUserId);
   const [myName, setMyName] = React.useState(getOrCreateName);
   const [myLang, setMyLang] = React.useState("pt-BR");
+  const mt = liveRoomMicText(myLang);
+  const mtRef = React.useRef(mt);
+  mtRef.current = mt;
   const [joined, setJoined] = React.useState(false);
   const [participants, setParticipants] = React.useState<Presence[]>([]);
   const [messages, setMessages] = React.useState<RenderedMessage[]>([]);
@@ -134,10 +129,10 @@ function LiveRoomPage() {
   const [audioBlocked, setAudioBlocked] = React.useState(false);
   const [liveTranslateOn, setLiveTranslateOn] = React.useState(false);
   const [voicePlaybackOn, setVoicePlaybackOn] = React.useState(true);
-  const [micMode, setMicMode] = React.useState<"hold" | "toggle" | "auto">("hold");
+  const [micMode, setMicMode] = React.useState<"hold" | "toggle" | "auto">("toggle");
   const [micLevel, setMicLevel] = React.useState(0);
   const [pttActive, setPttActive] = React.useState(false);
-  const micModeRef = React.useRef<"hold" | "toggle" | "auto">("hold");
+  const micModeRef = React.useRef<"hold" | "toggle" | "auto">("toggle");
   React.useEffect(() => { micModeRef.current = micMode; }, [micMode]);
 
 
@@ -171,6 +166,7 @@ function LiveRoomPage() {
   const processingRef = React.useRef(false);
   const startingRecordingRef = React.useRef(false);
   const stopRequestedRef = React.useRef(false);
+  const pttReleasedEarlyRef = React.useRef(false);
   const joinedAtRef = React.useRef(new Date().toISOString());
 
   React.useEffect(() => {
@@ -587,11 +583,12 @@ function LiveRoomPage() {
   const startRecording = async () => {
     if (processingRef.current || startingRecordingRef.current || recRef.current?.state === "recording") return;
     if (!canRecord) {
-      toast.info("Aguardando alguém entrar com o link…");
+      toast.info(mtRef.current.waitingJoin);
       return;
     }
     startingRecordingRef.current = true;
     stopRequestedRef.current = false;
+    pttReleasedEarlyRef.current = false;
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
@@ -615,7 +612,7 @@ function LiveRoomPage() {
         if (e.data && e.data.size > 0) chunksRef.current.push(e.data);
       };
       rec.onerror = () => {
-        toast.error("Erro no microfone");
+        toast.error(mtRef.current.micError);
         stopVad();
         stopTracks();
         setListening(false);
@@ -646,7 +643,7 @@ function LiveRoomPage() {
         }
         // Push-to-talk: discard accidental taps (< 400ms)
         if (!isAuto && elapsed < 400) {
-          setStatus("Segure por mais tempo para falar");
+          setStatus(mtRef.current.holdLonger);
           return;
         }
         if (blob.size < 1200) {
@@ -672,10 +669,12 @@ function LiveRoomPage() {
       const modeNow = micModeRef.current;
       setStatus(
         modeNow === "hold"
-          ? "🎙 Ouvindo… solte para enviar"
+          ? pttReleasedEarlyRef.current
+            ? mtRef.current.keepTalkingTapToSend
+            : mtRef.current.holdListening
           : modeNow === "toggle"
-            ? "🎙 Ouvindo… toque para parar"
-            : "Gravando… (pare de falar para enviar)",
+            ? mtRef.current.tapListening
+            : mtRef.current.autoListening,
       );
 
       // ---- Level meter + optional VAD auto-stop ----
@@ -749,7 +748,7 @@ function LiveRoomPage() {
 
     } catch (e) {
       const err = e as DOMException;
-      if (err.name === "NotAllowedError") toast.error("Permissão de microfone negada");
+      if (err.name === "NotAllowedError") toast.error(mtRef.current.micDenied);
       else toast.error(`Microfone indisponível: ${err.message}`);
       liveTranslateOnRef.current = false;
       setLiveTranslateOn(false);
@@ -761,7 +760,7 @@ function LiveRoomPage() {
   const stopRecording = () => {
     if (startingRecordingRef.current) stopRequestedRef.current = true;
     if (recRef.current && recRef.current.state !== "inactive") {
-      setStatus("Finalizando…");
+      setStatus(mtRef.current.finishing);
       try {
         recRef.current.requestData();
       } catch {
@@ -779,7 +778,7 @@ function LiveRoomPage() {
   const pressPTT = () => {
     unlockAudio();
     if (!canRecord) {
-      toast.info("Aguardando alguém entrar com o link…");
+      toast.info(mtRef.current.waitingJoin);
       return;
     }
     if (recRef.current && recRef.current.state !== "inactive") return;
@@ -790,6 +789,16 @@ function LiveRoomPage() {
   const releasePTT = () => {
     if (micModeRef.current !== "hold") return;
     setPttActive(false);
+    const rec = recRef.current;
+    const quickTap =
+      rec?.state === "recording" && performance.now() - recordingStartedAtRef.current < 600;
+    // A release during the permission prompt or a quick tap keeps recording; the next tap sends.
+    if (!pttReleasedEarlyRef.current && (startingRecordingRef.current || quickTap)) {
+      pttReleasedEarlyRef.current = true;
+      setStatus(mtRef.current.keepTalkingTapToSend);
+      return;
+    }
+    pttReleasedEarlyRef.current = false;
     stopRecording();
   };
 
@@ -850,7 +859,7 @@ function LiveRoomPage() {
   const startLiveTranslation = () => {
     unlockAudio();
     if (!canRecord) {
-      toast.info("Aguardando alguém entrar com o link…");
+      toast.info(mtRef.current.waitingJoin);
       return;
     }
     liveTranslateOnRef.current = true;
@@ -866,7 +875,7 @@ function LiveRoomPage() {
         discardNextRecordingRef.current = true;
         stopRecording();
       }
-      setStatus("Aguardando convidado…");
+      setStatus(mtRef.current.waitingGuest);
       return;
     }
     if (!listening && !busy) scheduleNextListening(250);
@@ -877,7 +886,7 @@ function LiveRoomPage() {
     if (processingRef.current) return;
     processingRef.current = true;
     setBusy(true);
-    setStatus("Transcrevendo…");
+    setStatus(mtRef.current.transcribing);
     try {
       const fd = new FormData();
       const ext = blobType.includes("mp4") ? "m4a" : blobType.includes("ogg") ? "ogg" : "webm";
@@ -895,7 +904,7 @@ function LiveRoomPage() {
       const original = (text || "").trim();
       if (!original || isLikelyNoiseTranscript(original)) {
         setStatus("");
-        if (!liveTranslateOnRef.current) toast.info("Nada foi captado");
+        if (!liveTranslateOnRef.current) toast.info(mtRef.current.nothingCaptured);
         return;
       }
       const normalized = original.toLocaleLowerCase().replace(/\s+/g, " ");
@@ -913,7 +922,7 @@ function LiveRoomPage() {
         return;
       }
 
-      setStatus("Traduzindo e gerando voz…");
+      setStatus(mtRef.current.translating);
       const tResp = await fetch("/api/public/translate-broadcast", {
         method: "POST",
         headers: await authedJsonHeaders(),
@@ -1223,7 +1232,7 @@ function LiveRoomPage() {
         )}
         {others.length === 0 && (
           <div className="mt-2 text-xs text-amber-500">
-            Aguardando alguém entrar com o link…
+            {mt.waitingJoin}
           </div>
         )}
         {others.length > 0 && micMode === "auto" && others.some((p) => !p.liveOn) && (
@@ -1233,7 +1242,7 @@ function LiveRoomPage() {
         )}
         {micMode !== "auto" && others.length > 0 && (
           <div className="mt-2 rounded-lg border border-primary/40 bg-primary/10 p-2 text-xs text-primary">
-            👉 {micMode === "hold" ? "Segure o botão do microfone abaixo e fale." : "Toque no microfone abaixo para começar a falar."}
+            👉 {micMode === "hold" ? mt.guideHold : mt.guideTap}
           </div>
         )}
 
@@ -1342,11 +1351,11 @@ function LiveRoomPage() {
 
         {/* Mode selector */}
         <div className="mb-3 flex items-center justify-center gap-1 text-xs">
-          <span className="text-muted-foreground">Modo:</span>
+          <span className="text-muted-foreground">{mt.mode}</span>
           {([
-            { id: "hold", label: "Segurar p/ falar" },
-            { id: "toggle", label: "Toque p/ falar" },
-            { id: "auto", label: "Automático" },
+            { id: "toggle", label: mt.modeToggle },
+            { id: "hold", label: mt.modeHold },
+            { id: "auto", label: mt.modeAuto },
           ] as const).map((opt) => (
             <button
               key={opt.id}
@@ -1386,7 +1395,7 @@ function LiveRoomPage() {
               ) : (
                 <Mic className="mr-2 h-5 w-5" />
               )}
-              {liveTranslateOn ? "Desligar tradução automática" : "🎙 Ligar tradução automática"}
+              {liveTranslateOn ? mt.autoTurnOff : mt.autoTurnOn}
             </Button>
           ) : (
             <button
@@ -1425,9 +1434,7 @@ function LiveRoomPage() {
               }
               aria-pressed={listening}
               title={
-                micMode === "hold"
-                  ? "Segure para falar (ou barra de espaço)"
-                  : "Toque para falar, toque de novo para parar"
+                micMode === "hold" ? mt.holdIdle : mt.tapIdle
               }
             >
               {busy ? (
@@ -1441,20 +1448,20 @@ function LiveRoomPage() {
           )}
           <div className="text-center text-xs text-muted-foreground">
             {!canRecord
-              ? "Aguardando convidado…"
+              ? mt.waitingGuest
               : micMode === "hold"
                 ? listening
-                  ? "🎙 Ouvindo… solte para enviar"
-                  : "Segure o microfone e fale (ou barra de espaço)"
+                  ? mt.holdListening
+                  : mt.holdIdle
                 : micMode === "toggle"
                   ? listening
-                    ? "🎙 Ouvindo… toque para parar e enviar"
-                    : "Toque no microfone para começar a falar"
+                    ? mt.tapListening
+                    : mt.tapIdle
                   : liveTranslateOn
                     ? listening
-                      ? "Ouvindo — pare de falar para enviar"
-                      : "Tradução automática ligada — pode falar"
-                    : "Toque em “Ligar tradução automática” para começar"}
+                      ? mt.autoListening
+                      : mt.autoReady
+                    : mt.autoOff}
           </div>
         </div>
       </div>
