@@ -1,5 +1,7 @@
 # Architecture rules
 
+- Travel-agent speech opts into authenticated POST TTS and session-memory audio reuse; the shared GET speech path stays unchanged to isolate translation and training audio.
+
 - Referral reward settings expose only the two user-facing reward types and their display columns to identified non-guest users; audit fields and management stay server-only to preserve referrals without exposing internal configuration.
 
 - Live-room recording snapshots VAD evidence before microphone cleanup and reconciles persisted messages without re-running translation, so automatic speech and missed broadcasts do not lose results.

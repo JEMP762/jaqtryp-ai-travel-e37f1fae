@@ -29,9 +29,13 @@ function chunkText(text: string, max = 170): string[] {
 
 let currentAudio: HTMLAudioElement | null = null;
 let playToken = 0;
+let stopPlayback: (() => void) | null = null;
+const jaqAudioCache = new Map<string, Blob>();
 
 export function stopSpeaking() {
   playToken++;
+  stopPlayback?.();
+  stopPlayback = null;
   if (currentAudio) {
     currentAudio.pause();
     currentAudio = null;
@@ -39,9 +43,53 @@ export function stopSpeaking() {
 }
 
 /** Speak text aloud using the app's TTS endpoint. Resolves when finished or stopped. */
-export async function speak(text: string, lang = "pt-BR", rate = 1): Promise<void> {
+export async function speak(text: string, lang = "pt-BR", rate = 1, voice: "default" | "jaq" = "default"): Promise<void> {
   stopSpeaking();
   const token = playToken;
+  if (voice === "jaq") {
+    const clean = text.replace(/[*_#`>|\[\]()]/g, " ").replace(/\s+/g, " ").trim();
+    if (!clean) return;
+    const key = JSON.stringify([lang, clean]);
+    try {
+      let blob = jaqAudioCache.get(key);
+      if (!blob) {
+        const response = await fetch("/api/tts", {
+          method: "POST",
+          headers: await authedJsonHeaders(),
+          body: JSON.stringify({ text: clean, lang }),
+        });
+        if (!response.ok) {
+          const data = await response.json().catch(() => ({}));
+          throw new Error(data.error || "A voz do JAQ está indisponível no momento.");
+        }
+        blob = await response.blob();
+        if (jaqAudioCache.size >= 30) {
+          const oldest = jaqAudioCache.keys().next().value;
+          if (oldest) jaqAudioCache.delete(oldest);
+        }
+        jaqAudioCache.set(key, blob);
+      }
+      if (token !== playToken) return;
+      const audioUrl = URL.createObjectURL(blob);
+      try {
+        await new Promise<void>((resolve, reject) => {
+          const audio = new Audio(audioUrl);
+          currentAudio = audio;
+          stopPlayback = resolve;
+          audio.playbackRate = rate;
+          audio.onended = () => resolve();
+          audio.onerror = () => reject(new Error("Não foi possível reproduzir o áudio do JAQ."));
+          audio.play().catch(reject);
+        });
+      } finally {
+        URL.revokeObjectURL(audioUrl);
+        if (token === playToken) { currentAudio = null; stopPlayback = null; }
+      }
+    } catch (error) {
+      if (token === playToken) toast.error(error instanceof Error ? error.message : "Não foi possível ouvir o JAQ.");
+    }
+    return;
+  }
   for (const part of chunkText(text)) {
     if (token !== playToken) return;
     await new Promise<void>((resolve) => {

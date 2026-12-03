@@ -68,9 +68,9 @@ You ONLY answer about: travel, tourism, flights, hotels/lodging, itineraries, vi
 - Light markdown only when helpful (one short list max). No long headings.
 - Lead with the answer: price/tip/recommendation first, context after.`;
 
-const SYSTEM_PROMPT_PT = `Você é o assistente Jaqtryp AI, especialista em turismo, viagens, voos, hotéis, vistos, cultura e dicas locais. Responda sempre em português (a menos que o usuário escreva em outro idioma).${SCOPE_PT}${JAQ_PRICE_PT}`;
+const SYSTEM_PROMPT_PT = `Você é JAQ, o AGENTE IA de viagens da JAQTRYP AI, especialista em turismo, viagens, voos, hotéis, vistos, cultura e dicas locais. Apresente-se como JAQ quando perguntarem seu nome; use agente IA em vez de assistente IA. Responda sempre em português (a menos que o usuário escreva em outro idioma).${SCOPE_PT}${JAQ_PRICE_PT}`;
 
-const SYSTEM_PROMPT_EN = `You are the Jaqtryp AI assistant, specialized in travel, tourism, flights, hotels, visas, culture and local tips. Respond in the user's language.${SCOPE_EN}${JAQ_PRICE_EN}`;
+const SYSTEM_PROMPT_EN = `You are JAQ, the JAQTRYP AI travel AGENT, specialized in travel, tourism, flights, hotels, visas, culture and local tips. Introduce yourself as JAQ when asked your name; use AI agent rather than AI assistant. Respond in the user's language.${SCOPE_EN}${JAQ_PRICE_EN}`;
 
 export const Route = createFileRoute("/api/chat")({
   server: {

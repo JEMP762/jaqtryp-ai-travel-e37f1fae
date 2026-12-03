@@ -12,6 +12,14 @@ import { useI18n } from "@/lib/i18n/I18nProvider";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_app/chat")({
+  head: () => ({ meta: [
+    { title: "JAQ — AGENTE IA de viagens | JAQTRYP AI" },
+    { name: "description", content: "Converse com JAQ, o agente IA de viagens do JAQTRYP, no idioma escolhido por texto ou áudio." },
+    { property: "og:title", content: "JAQ — AGENTE IA de viagens | JAQTRYP AI" },
+    { property: "og:description", content: "Tire dúvidas de viagem e ouça as respostas do agente JAQ no idioma escolhido." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: ChatPage,
 });
 
@@ -56,7 +64,7 @@ function ChatPage() {
       return;
     }
     setSpeakingIdx(i);
-    await speak(text, chatLang);
+    await speak(text, chatLang, 1, "jaq");
     setSpeakingIdx((cur) => (cur === i ? null : cur));
   };
   React.useEffect(() => () => stopSpeaking(), []);
@@ -151,7 +159,7 @@ function ChatPage() {
       if (autoSpeak && assistantSoFar.trim()) {
         const idx = next.length;
         setSpeakingIdx(idx);
-        speak(assistantSoFar, chatLang).then(() => setSpeakingIdx((c) => (c === idx ? null : c)));
+        speak(assistantSoFar, chatLang, 1, "jaq").then(() => setSpeakingIdx((c) => (c === idx ? null : c)));
       }
     }
   };
@@ -196,14 +204,14 @@ function ChatPage() {
   return (
     <div className="mx-auto flex h-[100dvh] max-w-4xl flex-col px-4 md:px-8">
       <div className="border-b border-border py-4">
-        <h1 className="text-xl font-semibold">{t("dash.chat")}</h1>
+        <h1 className="text-xl font-semibold">JAQ · {t("dash.chat")}</h1>
         <p className="text-xs text-muted-foreground">
           {t("hero.badge")} · <span className="text-primary">JAQ Price</span>{" "}
           {lang === "pt" ? "ativo" : "active"}
         </p>
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <select
-            aria-label="Idioma do assistente"
+            aria-label="Idioma do agente JAQ"
             value={chatLang}
             onChange={(e) => setChatLang(e.target.value)}
             className="rounded-full border border-border bg-card px-3 py-1 text-xs text-foreground"

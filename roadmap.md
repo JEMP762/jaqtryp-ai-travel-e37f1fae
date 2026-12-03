@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Alterar o chat de viagem para JAQ · AGENTE IA com voz masculina, preservando tradução e treinamento; 7 testes aprovados, resposta real e reprodução autenticada verificadas, áudio reutilizado sem nova geração, desktop/mobile conferidos.
+
 - [x] Direcionar a reserva de voos ao site oficial da companhia, mantendo Google Flights e Skyscanner como alternativas; busca real e layout desktop/mobile validados
 
 - [x] Corrigir cinco achados QA: venda antiga protegida sem cobrança quando desconectada; sala sem repetição após idioma; erros de áudio visíveis; conta existente volta ao dashboard; Shield acessível desktop/mobile. Testes e navegador autenticado aprovados; áudio/linhas persistidas simulados, sem pagamento real.

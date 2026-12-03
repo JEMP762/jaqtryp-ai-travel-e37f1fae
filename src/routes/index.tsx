@@ -32,9 +32,9 @@ import { useSubscriptionCheckout } from "@/hooks/useSubscriptionCheckout";
 export const Route = createFileRoute("/")({
   head: () => ({ meta: [
     { title: "JAQTRYP AI — Planeje sua viagem" },
-    { name: "description", content: "Planeje roteiros personalizados e viaje com o assistente e as ferramentas de viagem do JAQTRYP AI." },
+    { name: "description", content: "Planeje roteiros personalizados e viaje com JAQ, o agente IA, e as ferramentas de viagem do JAQTRYP AI." },
     { property: "og:title", content: "JAQTRYP AI — Planeje sua viagem" },
-    { property: "og:description", content: "Roteiros personalizados, assistente de viagem e ferramentas para sua próxima viagem no JAQTRYP AI." },
+    { property: "og:description", content: "Roteiros personalizados, agente IA de viagem JAQ e ferramentas para sua próxima viagem no JAQTRYP AI." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
   ] }),
@@ -260,7 +260,7 @@ function Landing() {
             {[
               { n: "01", t: "Conte seu sonho", d: "Destino, dias, orçamento e estilo." },
               { n: "02", t: "IA monta tudo", d: "Voos, hotéis, roteiro e dicas locais." },
-              { n: "03", t: "Viaje tranquilo", d: "Assistente IA + tradutor 24/7." },
+              { n: "03", t: "Viaje tranquilo", d: "JAQ · AGENTE IA + tradutor 24/7." },
             ].map((s) => (
               <div
                 key={s.n}
