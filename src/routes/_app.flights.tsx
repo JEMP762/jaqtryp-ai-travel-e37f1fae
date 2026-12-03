@@ -15,6 +15,7 @@ import { UpsellSuggestions } from "@/components/pricing/UpsellSuggestions";
 import { SmartCheckoutSummary } from "@/components/pricing/SmartCheckoutSummary";
 import { useAuth } from "@/hooks/useAuth";
 import { buildFlightLink, FLIGHTS_BOOKING_MODE, PARTNER_LABEL } from "@/lib/affiliate-links";
+import { getAirlineBooking } from "@/lib/airline-links";
 import { logAffiliateClick } from "@/lib/affiliate-clicks.functions";
 import { ExternalLink } from "lucide-react";
 import { ResultActions } from "@/components/ResultActions";
@@ -589,6 +590,26 @@ function PartnerFlightButtons({ offer, form }: { offer: Offer; form: any }) {
   const lastSlice = offer.slices[offer.slices.length - 1];
   const origin = firstSlice?.origin || form.origin;
   const destination = lastSlice?.destination || form.destination;
+  const airline = getAirlineBooking(offer.owner);
+
+  function openDestination(partner: string, url: string) {
+    window.open(url, "_blank", "noopener,noreferrer");
+    logFn({
+      data: {
+        partner,
+        kind: "flight",
+        payload: {
+          origin,
+          destination,
+          offer_id: offer.id,
+          cabin: form.cabin_class,
+          airline: offer.owner.iata_code || offer.owner.name || null,
+        },
+        estimated_value: Number(offer.total_amount) || null,
+        currency: offer.total_currency,
+      },
+    }).catch(() => {});
+  }
 
   function openPartner(partner: "skyscanner" | "google") {
     const url = buildFlightLink(
@@ -602,28 +623,34 @@ function PartnerFlightButtons({ offer, form }: { offer: Offer; form: any }) {
       },
       partner,
     );
-    window.open(url, "_blank", "noopener,noreferrer");
-    logFn({
-      data: {
-        partner,
-        kind: "flight",
-        payload: { origin, destination, offer_id: offer.id, cabin: form.cabin_class },
-        estimated_value: Number(offer.total_amount) || null,
-        currency: offer.total_currency,
-      },
-    }).catch(() => {});
+    openDestination(partner, url);
   }
 
   return (
     <div className="flex flex-col gap-2">
+      {airline && (
+        <button
+          type="button"
+          onClick={() => openDestination(`airline:${airline.iataCode.toLowerCase()}`, airline.url)}
+          className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-gradient-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-glow hover:opacity-90"
+          title="Confirme o voo, as datas e o preço no site oficial da companhia"
+        >
+          Comprar na {airline.name}
+          <ExternalLink className="h-3.5 w-3.5" />
+        </button>
+      )}
       <button
+        type="button"
         onClick={() => openPartner("skyscanner")}
-        className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-glow hover:opacity-90"
+        className={airline
+          ? "inline-flex items-center justify-center gap-1.5 rounded-xl border border-border/60 px-4 py-1.5 text-xs font-medium hover:border-primary/60"
+          : "inline-flex items-center justify-center gap-1.5 rounded-xl bg-gradient-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-glow hover:opacity-90"}
       >
         Reservar no {PARTNER_LABEL.skyscanner}
         <ExternalLink className="h-3.5 w-3.5" />
       </button>
       <button
+        type="button"
         onClick={() => openPartner("google")}
         className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-border/60 px-4 py-1.5 text-xs font-medium hover:border-primary/60"
       >

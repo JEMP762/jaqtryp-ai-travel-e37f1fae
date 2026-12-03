@@ -106,7 +106,7 @@ export const JAX_TOPICS: JaxTopic[] = [
   {
     path: "/flights",
     name: "Voos",
-    what: "Busca de passagens aéreas. A reserva é finalizada em parceiros públicos (Skyscanner e Google Flights).",
+    what: "Busca de passagens aéreas. Quando disponível, a compra continua no site oficial da companhia aérea; Skyscanner e Google Flights ficam como alternativas.",
     steps: [
       "Informe origem, destino e datas.",
       "Veja as opções encontradas.",
