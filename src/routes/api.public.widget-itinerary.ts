@@ -148,7 +148,7 @@ export const Route = createFileRoute("/api/public/widget-itinerary")({
           .maybeSingle();
 
         let logoUrl: string | null = null;
-        if (brand?.logo_path) {
+        if (brand?.logo_path && brand.logo_path.startsWith(`${widget.owner_id}/`)) {
           const { data } = await sb.storage
             .from(BRAND_BUCKET)
             .createSignedUrl(brand.logo_path, 60 * 60);

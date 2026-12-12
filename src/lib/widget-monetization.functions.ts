@@ -1,3 +1,4 @@
+import { isAllowedAppUrl } from "./safe-return-url";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
@@ -26,7 +27,7 @@ export const getWidgetMonetization = createServerFn({ method: "GET" })
 
 export const getMercadoPagoConnectUrl = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ origin: z.string().url() }).parse(input))
+  .inputValidator((input: unknown) => z.object({ origin: z.string().url().refine(isAllowedAppUrl, "Invalid origin") }).parse(input))
   .handler(async ({ data, context }) => {
     const clientId = process.env["MERCADOPAGO_CLIENT_ID"];
     if (!clientId) throw new Error("A conexão com Mercado Pago precisa ser ativada pelo JAQTRYP.");

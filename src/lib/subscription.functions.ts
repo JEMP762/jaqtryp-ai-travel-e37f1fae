@@ -1,3 +1,4 @@
+import { assertAllowedAppUrl } from "./safe-return-url";
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { type StripeEnv, createStripeClient, getStripeErrorMessage } from "@/lib/stripe.server";
@@ -42,6 +43,7 @@ export const createSubscriptionCheckout = createServerFn({ method: "POST" })
     environment: StripeEnv;
   }) => {
     if (!/^[a-zA-Z0-9_-]+$/.test(data.priceId)) throw new Error("Invalid priceId");
+    assertAllowedAppUrl(data.returnUrl);
     return data;
   })
   .handler(async ({ data, context }): Promise<CheckoutResult> => {
@@ -75,7 +77,10 @@ export const createSubscriptionCheckout = createServerFn({ method: "POST" })
 
 export const createPortalSession = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: { returnUrl?: string; environment: StripeEnv }) => data)
+  .inputValidator((data: { returnUrl?: string; environment: StripeEnv }) => {
+    if (data.returnUrl) assertAllowedAppUrl(data.returnUrl);
+    return data;
+  })
   .handler(async ({ data, context }): Promise<PortalResult> => {
     try {
       const { supabase, userId } = context as any;

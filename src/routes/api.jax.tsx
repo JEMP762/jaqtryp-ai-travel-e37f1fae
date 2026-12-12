@@ -90,7 +90,8 @@ export const Route = createFileRoute("/api/jax")({
         }
 
         const messages = (Array.isArray(body.messages) ? body.messages : [])
-          .filter((m) => m && typeof m.content === "string" && m.content.trim())
+          .filter((m) => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string" && m.content.trim())
+          .map((m) => ({ role: m.role, content: m.content }))
           .slice(-24);
         const last = messages[messages.length - 1];
         if (!last || last.role !== "user") {

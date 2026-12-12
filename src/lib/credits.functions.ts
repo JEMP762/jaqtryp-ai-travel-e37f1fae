@@ -1,3 +1,4 @@
+import { assertAllowedAppUrl } from "./safe-return-url";
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { type StripeEnv, createStripeClient, getStripeErrorMessage } from "@/lib/stripe.server";
@@ -106,6 +107,7 @@ export const createCreditPackCheckout = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data: { lookupKey: string; returnUrl: string; environment: StripeEnv }) => {
     if (!/^[a-zA-Z0-9_-]+$/.test(data.lookupKey)) throw new Error("Invalid lookupKey");
+    assertAllowedAppUrl(data.returnUrl);
     const found = CREDIT_PACKS.find((p) => p.lookupKey === data.lookupKey);
     if (!found) throw new Error("Pacote desconhecido");
     return data;

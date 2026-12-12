@@ -66,6 +66,18 @@ export const Route = createFileRoute("/api/public/stt")({
         if (roomCode) {
           try {
             const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+            const { data: member } = await (supabaseAdmin as any)
+              .from("room_participants")
+              .select("user_id")
+              .eq("room_code", roomCode)
+              .eq("user_id", auth.userId)
+              .maybeSingle();
+            if (!member) {
+              return new Response(JSON.stringify({ error: "Join the room first" }), {
+                status: 403,
+                headers: { "content-type": "application/json" },
+              });
+            }
             const { data: state } = await (supabaseAdmin as any)
               .from("live_room_state")
               .select("host_user_id")
@@ -78,7 +90,15 @@ export const Route = createFileRoute("/api/public/stt")({
           }
         }
         const balance = await checkBalance(payerId, "translate_voice");
-        if (!balance.ok) return insufficientCreditsResponse(balance as any);
+        if (!balance.ok) {
+          if (payerId !== auth.userId) {
+            return new Response(JSON.stringify({ error: "O anfitrião da sala está sem créditos.", code: "insufficient" }), {
+              status: 402,
+              headers: { "content-type": "application/json" },
+            });
+          }
+          return insufficientCreditsResponse(balance as any);
+        }
 
         const langRaw = (inForm.get("lang") as string) || "";
         const langCode = LANG_MAP[langRaw];

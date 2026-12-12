@@ -233,6 +233,15 @@ export const createStayBooking = createServerFn({ method: "POST" })
   .middleware([withSupabaseAuthHeader, requireSupabaseAuth])
   .inputValidator((input: unknown) => BookSchema.parse(input))
   .handler(async ({ data, context }) => {
+    // Bookings are paid from the app's provider balance and there is no
+    // customer payment step yet, so only administrators may book stays.
+    const { data: adminRow } = await context.supabase
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", context.userId)
+      .eq("role", "admin")
+      .maybeSingle();
+    if (!adminRow) throw new Error("Reserva de hospedagem ainda não disponível. Use os parceiros indicados.");
     // 1) Quote the rate to lock price and get a quote_id
     const quoteRes = await duffelFetch("/stays/quotes", {
       method: "POST",

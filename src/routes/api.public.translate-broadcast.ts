@@ -81,6 +81,12 @@ export const Route = createFileRoute("/api/public/translate-broadcast")({
         const fromLang = body.fromLang || "";
         const targets = Array.isArray(body.targets) ? body.targets : [];
         const fromUserId = auth.userId;
+        if (!LANG_NAME[fromLang] || targets.some((t) => t.lang !== undefined && !LANG_NAME[t.lang])) {
+          return new Response(JSON.stringify({ error: "Unsupported language" }), {
+            status: 400,
+            headers: { "content-type": "application/json" },
+          });
+        }
         if (!text || !fromLang || targets.length === 0) {
           return new Response(JSON.stringify({ error: "Missing text/fromLang/targets" }), {
             status: 400,

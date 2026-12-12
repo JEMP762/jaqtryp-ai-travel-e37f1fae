@@ -14,4 +14,6 @@
 - SMART ROUTE lives in its own components and library directory under the existing `/_app` shell; only an additive menu entry touches the shell, to preserve existing flows.
 - SMART ROUTE geographic queries use authenticated server functions with the Google Maps connector and no AI or credit/payment mutations, to keep provider data and existing billing isolated.
 - SMART ROUTE reads existing owner-scoped itinerary results but holds confirmed stops and live GPS only in session memory, to avoid changing saved planner data or retaining location history.
-- SMART ROUTE pauses browser GPS when hidden and cleans up on exit; background navigation is delegated to an external maps app rather than promising browser capabilities it does not have.
+- SMART ROUTE pauses browser GPS when hidden and cleans up on exit; background navigation is delegated to an external maps app rather than promising browser capabilities it does not have.- Checkout, billing-portal and OAuth return URLs pass `src/lib/safe-return-url.ts`, so payment flows can only send people back to the app's own domains.
+- Credit spending, role and subscription checks are bound to the caller in the database, and free-plan wallet limits plus live-room host assignment are enforced by triggers, so direct database calls cannot bypass server checks.
+- Flight checkout prices come from the provider's offer, never the client; stay bookings stay admin-only until a customer payment step exists.

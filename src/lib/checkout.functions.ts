@@ -71,7 +71,21 @@ export const createFlightCheckoutSession = createServerFn({ method: "POST" })
 
     // Charge in EUR by default; original currency stays for Duffel.
     const targetCurrency = (settings.default_currency || "EUR").toUpperCase();
-    const breakdown = applyPricing(data.original_amount, data.original_currency, settings);
+    // Never trust the client's price: read the authoritative offer from Duffel.
+    const duffelKey = process.env.DUFFEL_API_KEY;
+    if (!duffelKey) throw new Error("Voos indisponíveis no momento");
+    const offerRes = await fetch(
+      `https://api.duffel.com/air/offers/${encodeURIComponent(data.offer_id)}?return_available_services=false`,
+      { headers: { Authorization: `Bearer ${duffelKey}`, "Duffel-Version": "v2", Accept: "application/json" } },
+    );
+    const offerJson: any = await offerRes.json().catch(() => null);
+    const offer = offerJson?.data;
+    if (!offerRes.ok || !offer?.total_amount || !offer?.total_currency) {
+      throw new Error("Oferta indisponível. Faça uma nova busca.");
+    }
+    const offerAmount = Number(offer.total_amount);
+    const offerCurrency = String(offer.total_currency).toUpperCase();
+    const breakdown = applyPricing(offerAmount, offerCurrency, settings);
 
     // Insert pending booking row first
     const { data: pending, error: insErr } = await supabase
@@ -81,7 +95,7 @@ export const createFlightCheckoutSession = createServerFn({ method: "POST" })
         offer_id: data.offer_id,
         passengers: data.passengers,
         original_amount: breakdown.original,
-        original_currency: data.original_currency,
+        original_currency: offerCurrency,
         final_amount: breakdown.final,
         final_currency: targetCurrency,
         breakdown: breakdown as any,

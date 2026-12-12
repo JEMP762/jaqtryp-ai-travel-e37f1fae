@@ -951,7 +951,8 @@ function LiveTranslatorPage() {
   const createLiveRoom = () => {
     const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
     let code = "";
-    for (let i = 0; i < 6; i++) code += alphabet[Math.floor(Math.random() * alphabet.length)];
+    const bytes = crypto.getRandomValues(new Uint8Array(10));
+    for (let i = 0; i < bytes.length; i++) code += alphabet[bytes[i] % alphabet.length];
     navigate({ to: "/live-room/$code", params: { code } });
   };
 

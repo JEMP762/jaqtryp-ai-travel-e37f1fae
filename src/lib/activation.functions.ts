@@ -45,8 +45,8 @@ export const saveOnboarding = createServerFn({ method: "POST" })
       intent: data.intent,
       status: data.status,
       current_step: data.currentStep,
-      draft: data.draft as Json,
-      source_context: data.sourceContext as Json,
+      draft: data.draft as Exclude<Json, null>,
+      source_context: data.sourceContext as Exclude<Json, null>,
       variant: data.variant,
       completed_at: data.status === "completed" ? new Date().toISOString() : null,
       updated_at: new Date().toISOString(),
@@ -73,7 +73,7 @@ export const trackActivation = createServerFn({ method: "POST" })
       source: data.source ?? null,
       campaign: data.campaign ?? null,
       variant: data.variant,
-      properties: data.properties as Json,
+      properties: data.properties as Exclude<Json, null>,
     });
     if (error) throw new Error(error.message);
     if (data.event === "first_result") {
@@ -96,7 +96,7 @@ export const saveUserResult = createServerFn({ method: "POST" })
       kind: data.kind,
       title: data.title,
       summary: data.summary ?? null,
-      payload: data.payload as Json,
+      payload: data.payload as Exclude<Json, null>,
     }).select("id").single();
     if (error) throw new Error(error.message);
     return { id: result.id };
@@ -129,7 +129,7 @@ export const shareUserResult = createServerFn({ method: "POST" })
       kind: result.kind,
       title: result.title,
       summary: result.summary,
-      public_payload: publicSnapshot(result.kind, result.payload as Record<string, unknown>) as Json,
+      public_payload: publicSnapshot(result.kind, result.payload as Record<string, unknown>) as Exclude<Json, null>,
     }).select("id").single();
     if (insertError) throw new Error(insertError.message);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");

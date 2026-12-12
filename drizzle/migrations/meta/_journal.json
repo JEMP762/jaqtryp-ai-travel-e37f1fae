@@ -64,6 +64,13 @@
       "when": 1795866976469,
       "tag": "0008_restrict_viral_reward_settings_reads",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797085100657,
+      "tag": "0009_harden_credits_roles_rooms",
+      "breakpoints": true
     }
   ]
 }

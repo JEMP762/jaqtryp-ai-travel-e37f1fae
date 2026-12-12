@@ -1,4 +1,13 @@
-import { createServerFn } from "@tanstack/react-start";
+import { createMiddleware, createServerFn } from "@tanstack/react-start";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { supabase as browserSupabase } from "@/integrations/supabase/client";
+
+const withSupabaseAuthHeader = createMiddleware({ type: "function" }).client(async ({ next }) => {
+  if (typeof window === "undefined") return next();
+  const { data } = await browserSupabase.auth.getSession();
+  const token = data.session?.access_token;
+  return next(token ? { headers: { Authorization: `Bearer ${token}` } } : undefined);
+});
 
 type DailyRoomInfo = {
   ok: boolean;
@@ -10,6 +19,7 @@ type DailyRoomInfo = {
 const roomCache = new Map<string, { url: string; expiresAt: number }>();
 
 export const createDailyRoom = createServerFn({ method: "POST" })
+  .middleware([withSupabaseAuthHeader, requireSupabaseAuth])
   .inputValidator((input: { code: string }) => {
     if (!input?.code || typeof input.code !== "string") {
       throw new Error("code required");
@@ -18,7 +28,15 @@ export const createDailyRoom = createServerFn({ method: "POST" })
     if (code.length < 4 || code.length > 24) throw new Error("invalid code");
     return { code };
   })
-  .handler(async ({ data }): Promise<DailyRoomInfo> => {
+  .handler(async ({ data, context }): Promise<DailyRoomInfo> => {
+    // Only members of the live room may provision its video call.
+    const { data: member } = await context.supabase
+      .from("room_participants")
+      .select("user_id")
+      .ilike("room_code", data.code)
+      .eq("user_id", context.userId)
+      .maybeSingle();
+    if (!member) return { ok: false, reason: "provider_error", error: "Join the room first" };
     const apiKey = process.env.DAILY_API_KEY;
     if (!apiKey) {
       return { ok: false, reason: "no_api_key" };

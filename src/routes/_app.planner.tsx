@@ -113,7 +113,7 @@ function renderPrintWindow(
   const footer =
     brand && brand.company ? `<div class="brand-footer">${esc(brand.company)}</div>` : "";
   w.document.open();
-  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${title}</title>
+  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title>
 <style>
   body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;max-width:780px;margin:40px auto;padding:0 24px;color:#111;line-height:1.55}
   .brand{display:flex;align-items:center;gap:12px;margin-bottom:16px}
